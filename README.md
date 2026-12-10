@@ -41,3 +41,15 @@ The commands assume the default role `vybe`. PostgreSQL initializes `vybe_dev` a
 ## Project documentation
 
 See the [architecture](docs/architecture.md), [business rules](docs/business-rules.md), [API contract](docs/api.md), [test plan](docs/test-plan.md), [traceability](docs/traceability.md), and [architecture decision record](docs/adr/0001-modular-monolith.md).
+
+## Run the backend
+
+Set an independently generated random `JWT_SECRET` of at least 32 bytes in the ignored root `.env` or process environment. From `backend`:
+
+```powershell
+uv run --locked alembic upgrade head
+uv run --locked python -m app.auth.cli admin@example.com
+uv run --locked uvicorn app.main:app --reload
+```
+
+The admin command prompts for a hidden password and creates a new account. API docs are available at `http://127.0.0.1:8000/docs`.

@@ -1,12 +1,12 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
 import jwt
 import pytest
+from conftest import ApiClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from conftest import ApiClient
+from app.auth import cli
 
 pytestmark = pytest.mark.integration
 EMAIL = "member@example.com"
@@ -87,6 +87,10 @@ def test_protected_identity_rejects_invalid_tokens(
     if kind == "malformed":
         headers["Authorization"] = "Bearer garbage"
     if kind in {"expired", "wrong_signature"}:
+        registered = client.request(
+            "POST", "/api/auth/register", json={"email": EMAIL, "password": PASSWORD}
+        )
+        assert registered.status_code == 201
         now = datetime.now(UTC)
         key = (
             signing_key
@@ -95,7 +99,7 @@ def test_protected_identity_rejects_invalid_tokens(
         )
         token = jwt.encode(
             {
-                "sub": str(uuid4()),
+                "sub": registered.json()["id"],
                 "iat": now - timedelta(minutes=10),
                 "exp": now + timedelta(minutes=-1 if kind == "expired" else 1),
                 "iss": "vybe",
@@ -108,3 +112,42 @@ def test_protected_identity_rejects_invalid_tokens(
     response = client.request("GET", "/api/auth/me", headers=headers)
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_registration_validation_does_not_expose_password(client: ApiClient) -> None:
+    password = "sensitive"
+    response = client.request(
+        "POST", "/api/auth/register", json={"email": EMAIL, "password": password}
+    )
+    assert response.status_code == 422
+    assert password not in [item.get("input") for item in response.json()["detail"]]
+    assert "input" not in response.json()["detail"][0]
+
+
+def test_admin_cli_prompts_and_cannot_promote_existing_account(
+    client: ApiClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.argv", ["admin-cli", EMAIL])
+    monkeypatch.setattr(cli, "getpass", lambda _prompt: PASSWORD)
+    assert cli.main() == 0
+    assert session.scalar(text("SELECT role FROM users")) == "admin"
+
+    other_email = "other@example.com"
+    assert (
+        client.request(
+            "POST",
+            "/api/auth/register",
+            json={"email": other_email, "password": PASSWORD},
+        ).status_code
+        == 201
+    )
+    monkeypatch.setattr("sys.argv", ["admin-cli", other_email])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+    assert (
+        session.scalar(
+            text("SELECT role FROM users WHERE email = :email"), {"email": other_email}
+        )
+        == "user"
+    )
