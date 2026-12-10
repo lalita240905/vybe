@@ -1,10 +1,9 @@
 import asyncio
-import os
 
 import pytest
+from conftest import test_target as validate_test_target
 from httpx import ASGITransport, AsyncClient, Response
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import Engine, inspect
 
 from app.main import app
 
@@ -19,7 +18,9 @@ def readiness() -> Response:
     return asyncio.run(request())
 
 
-def test_readiness_reports_unavailable_database(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_readiness_reports_unavailable_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://127.0.0.1:1/vybe_dev")
 
     response = readiness()
@@ -28,21 +29,34 @@ def test_readiness_reports_unavailable_database(monkeypatch: pytest.MonkeyPatch)
     assert response.json() == {"status": "unavailable"}
 
 
-@pytest.mark.integration
-def test_database_has_initial_schema_and_is_ready(monkeypatch: pytest.MonkeyPatch) -> None:
-    raw_url = os.getenv("TEST_DATABASE_URL")
-    if not raw_url:
-        pytest.skip("TEST_DATABASE_URL is required for PostgreSQL integration tests")
-    url = make_url(raw_url)
-    assert url.drivername == "postgresql+psycopg" and url.database == "vybe_test"
-    engine = create_engine(url, hide_parameters=True)
-    try:
-        with engine.connect() as connection:
-            assert connection.scalar(text("SELECT current_database()")) == "vybe_test"
-            assert int(connection.scalar(text("SHOW server_version_num"))) // 10000 == 16
-            assert {"users", "events", "bookings"} <= set(inspect(connection).get_table_names())
-    finally:
-        engine.dispose()
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        "postgresql+psycopg://localhost/vybe_dev",
+        "postgresql+psycopg://localhost/vybe_test?dbname=vybe_dev",
+        "sqlite:///vybe_test",
+    ],
+)
+def test_destructive_fixture_rejects_unsafe_database_targets(url: str) -> None:
+    with pytest.raises(ValueError):
+        validate_test_target(url)
 
-    monkeypatch.setenv("DATABASE_URL", raw_url)
-    assert readiness().json() == {"status": "ok"}
+
+@pytest.mark.integration
+def test_database_has_initial_schema_and_is_ready(database: Engine) -> None:
+    schema = inspect(database)
+    assert {"users", "events", "bookings"} <= set(schema.get_table_names())
+    assert {fk["referred_table"] for fk in schema.get_foreign_keys("bookings")} == {
+        "events",
+        "users",
+    }
+    assert any(
+        constraint["name"] == "ck_events_inventory"
+        for constraint in schema.get_check_constraints("events")
+    )
+
+    response = readiness()
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}

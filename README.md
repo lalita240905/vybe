@@ -36,7 +36,7 @@ docker compose exec -T db psql -U vybe -d vybe_dev -Atc 'SHOW server_version'
 docker compose exec -T db psql -U vybe -d vybe_test -Atc 'SELECT current_database()'
 ```
 
-The commands assume the default role `vybe`. PostgreSQL initializes `vybe_dev` and `vybe_test` on first startup with a fresh data volume. Compose reads the root `.env` for interpolation. Alembic reads `DATABASE_URL` from the shell environment, so supply it explicitly before running `uv run --locked alembic current` from `backend`. Application integration tests must use `TEST_DATABASE_URL` and must never perform destructive operations against the development database. Add a fail-closed test database guard before introducing those tests.
+The commands assume the default role `vybe`. PostgreSQL initializes `vybe_dev` and `vybe_test` on first startup with a fresh data volume. Compose reads the root `.env` for interpolation. The app and Alembic load the root `.env` through Pydantic Settings. Process variables override that file. From `backend`, run `uv run --locked alembic upgrade head` for development and `uv run --locked pytest` for tests. The PostgreSQL integration fixtures validate `TEST_DATABASE_URL`, check the connected server and database identity, apply migrations there, and clear only the three application tables in `vybe_test`. With no test URL configured, integration tests are skipped.
 
 ## Project documentation
 
