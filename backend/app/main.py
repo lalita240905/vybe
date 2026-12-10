@@ -6,9 +6,12 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.router import router as auth_router
 from app.database import application_engine
+from app.errors import Conflict, ResourceNotFound
+from app.events.router import router as events_router
 
 app = FastAPI(title="VYBE")
 app.include_router(auth_router)
+app.include_router(events_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -36,3 +39,13 @@ def readiness() -> JSONResponse:
     except (SQLAlchemyError, ValueError):
         return JSONResponse({"status": "unavailable"}, status_code=503)
     return JSONResponse({"status": "ok"})
+
+
+@app.exception_handler(ResourceNotFound)
+async def missing_resource(_request: Request, error: ResourceNotFound) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=404)
+
+
+@app.exception_handler(Conflict)
+async def operation_conflict(_request: Request, error: Conflict) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=409)

@@ -1,16 +1,12 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException
 
 from app.auth.dependencies import CurrentUser, unauthorized
 from app.auth.schemas import AccessToken, Login, Registration, UserResponse
 from app.auth.service import authenticate, create_user
 from app.auth.tokens import SigningKeyUnavailable, issue_token
-from app.database import get_session
+from app.dependencies import DatabaseSession
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
-DatabaseSession = Annotated[Session, Depends(get_session)]
 
 
 @router.post("/register", response_model=UserResponse, status_code=201)
