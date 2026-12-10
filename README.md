@@ -1,6 +1,6 @@
 # VYBE
 
-VYBE is an event ticket booking system. Phase 0 is at the test-first RED checkpoint. The FastAPI and React shells load, and the intended health response and accessible heading are specified by the two smoke tests.
+VYBE is an event ticket booking system. The foundation includes a FastAPI liveness endpoint and a minimal React shell.
 
 ## Windows setup
 
@@ -23,7 +23,7 @@ npm.cmd run test
 Pop-Location
 ```
 
-The two test commands are expected to exit 1 at this checkpoint. The frontend uses Tailwind CSS 4.3.5 through the `@tailwindcss/vite` plugin and `@import "tailwindcss"` in `src/index.css`. The matching plugin is also locked to 4.3.5.
+The frontend uses Tailwind CSS 4.3.5 through the `@tailwindcss/vite` plugin and `@import "tailwindcss"` in `src/index.css`. The matching plugin is also locked to 4.3.5.
 
 ## Local PostgreSQL
 

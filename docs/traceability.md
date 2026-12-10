@@ -35,3 +35,7 @@ Both test failures concern the specified behavior. Review is required before imp
 - `npm.cmd ci --engine-strict`, `npm.cmd ls --depth=0`, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run format:check`, and `npm.cmd run build` exited 0. The dependency install reported zero npm audit findings. The first format check identified `tsconfig.json`, which Prettier formatted before the successful rerun.
 - npm 10.9.3 reported an internal `edgesOut` error during lockfile generation with Vitest 4.1.12. The final lock refresh used `npm.cmd update undici --package-lock-only --legacy-peer-deps --engine-strict --prefer-online`. The locked install succeeded with normal peer handling.
 - `docker compose config --quiet` exited 0 with a process-only placeholder supplied for interpolation. `docker info --format '{{.OSType}}'` exited 1 because the Docker Desktop Linux engine pipe was unavailable.
+
+## GREEN evidence
+
+The backend and frontend smoke suites passed one test each with coverage enabled. Ruff, ESLint, Prettier, strict TypeScript compilation, and the Vite production build passed. Docker became available and the two local databases were reachable on PostgreSQL 16.16.
