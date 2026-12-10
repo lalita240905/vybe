@@ -269,3 +269,27 @@ def test_concurrent_cancellation_restores_seats_exactly_once(
     assert statuses == [200, 409]
     assert observed == 2
     assert inventory(database, scene.event_id) == (4, 4, 0)
+
+
+def test_cancellation_rolls_back_inventory_and_status(
+    client: ApiClient, scene: Scene, database: Engine
+) -> None:
+    created = book(client, scene, quantity=2)
+    assert created.status_code == 201
+    booking_id = UUID(created.json()["id"])
+
+    def fail_after_flush(session: Session, _context: object) -> None:
+        assert session.get(Event, scene.event_id).available_seats == 4
+        assert session.get(Booking, booking_id).cancelled_at is not None
+        raise InjectedFailure("after cancellation writes")
+
+    event.listen(Session, "after_flush_postexec", fail_after_flush)
+    try:
+        with pytest.raises(InjectedFailure, match="after cancellation writes"):
+            client.request(
+                "POST", f"/api/bookings/{booking_id}/cancel", headers=scene.owner
+            )
+    finally:
+        event.remove(Session, "after_flush_postexec", fail_after_flush)
+
+    assert inventory(database, scene.event_id) == (2, 4, 2)

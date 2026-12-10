@@ -1,8 +1,10 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 import pytest
 from conftest import ApiClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.models import User
@@ -152,10 +154,6 @@ def test_event_with_confirmed_booking_cannot_be_deleted(
         "POST", "/api/events", json=event_data(), headers=actors["admin"]
     )
     assert response.status_code == 201
-    from uuid import UUID
-
-    from sqlalchemy import select
-
     event_id = UUID(response.json()["id"])
     with session.begin():
         event = session.get(Event, event_id)
@@ -172,3 +170,22 @@ def test_event_with_confirmed_booking_cannot_be_deleted(
     )
     assert denied.status_code == 409
     assert client.request("GET", "/api/events").json()[0]["available_seats"] == 9
+
+
+def test_started_event_cannot_be_rescheduled(
+    client: ApiClient, session: Session, actors: dict[str, dict[str, str]]
+) -> None:
+    data = event_data()
+    response = client.request("POST", "/api/events", json=data, headers=actors["admin"])
+    assert response.status_code == 201
+    event_id = UUID(response.json()["id"])
+    with session.begin():
+        session.get(Event, event_id).starts_at = datetime.now(UTC) - timedelta(
+            minutes=1
+        )
+
+    fields = {name: value for name, value in data.items() if name != "total_capacity"}
+    updated = client.request(
+        "PUT", f"/api/events/{event_id}", json=fields, headers=actors["admin"]
+    )
+    assert updated.status_code == 409
