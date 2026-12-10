@@ -39,3 +39,19 @@ Both test failures concern the specified behavior. Review is required before imp
 ## GREEN evidence
 
 The backend and frontend smoke suites passed one test each with coverage enabled. Ruff, ESLint, Prettier, strict TypeScript compilation, and the Vite production build passed. Docker became available and the two local databases were reachable on PostgreSQL 16.16.
+
+## Backend milestone verification
+
+PostgreSQL 16.16 was healthy in Docker Compose. The `vybe_dev` and `vybe_test` databases both reported Alembic revision `0001`. `alembic check` found no new upgrade operations.
+
+| Scope | RED checkpoint | Final result |
+| --- | --- | --- |
+| Database | 2 failed, exit 1. Readiness returned 404 and the test schema was empty. | Readiness, initial schema, and unsafe database target cases passed. |
+| Authentication | 9 failed, exit 1. Auth routes were absent. | Registration, login, JWT rejection, password redaction, and CLI tests passed. |
+| Events | 7 failed, exit 1. Event routes were absent. | Discovery, admin authorization, inventory updates, and soft deletion tests passed. |
+| Bookings | 13 failed, exit 1. Booking routes were absent and the flush hook was not reached. | Ownership, eligibility, strict quantities, price snapshots, concurrency, and rollback tests passed. |
+| Started-event regression | 1 failed and 1 passed, exit 1. A started event could be rescheduled. | Rescheduling a started event returned 409, and cancellation rollback passed. |
+
+The final full backend run passed **40 tests**. Coverage XML recorded **96.28% line coverage** and **82.81% branch coverage**. JUnit and coverage XML are generated under `backend/reports/`. Ruff lint and format checks passed.
+
+Both concurrent booking requests were observed waiting in PostgreSQL. The results were 201 and 409, leaving one seat available and three confirmed on a four-seat event. Both concurrent cancellation requests were also observed waiting. They returned 200 and 409, leaving all four seats available and zero confirmed. Injected failures after both SQL writes proved that booking and cancellation each roll back inventory and booking state together.

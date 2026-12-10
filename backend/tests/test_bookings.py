@@ -167,7 +167,12 @@ def test_booking_rolls_back_both_writes_after_flush(
     client: ApiClient, scene: Scene, database: Engine
 ) -> None:
     def fail_after_flush(session: Session, _context: object) -> None:
-        assert session.get(Event, scene.event_id).available_seats == 3
+        assert (
+            session.scalar(
+                select(Event.available_seats).where(Event.id == scene.event_id)
+            )
+            == 3
+        )
         assert (
             session.scalar(
                 select(Booking.quantity).where(Booking.event_id == scene.event_id)
@@ -279,8 +284,16 @@ def test_cancellation_rolls_back_inventory_and_status(
     booking_id = UUID(created.json()["id"])
 
     def fail_after_flush(session: Session, _context: object) -> None:
-        assert session.get(Event, scene.event_id).available_seats == 4
-        assert session.get(Booking, booking_id).cancelled_at is not None
+        assert (
+            session.scalar(
+                select(Event.available_seats).where(Event.id == scene.event_id)
+            )
+            == 4
+        )
+        assert (
+            session.scalar(select(Booking.cancelled_at).where(Booking.id == booking_id))
+            is not None
+        )
         raise InjectedFailure("after cancellation writes")
 
     event.listen(Session, "after_flush_postexec", fail_after_flush)

@@ -14,7 +14,7 @@
 - `GET /api/events` lists upcoming, non-deleted events by start time. Use `limit` (1–100, default 20) and `offset` (default 0).
 - `GET /api/events/search` supports the same pagination and combines `q` (title, description, or code), `venue`, `category`, `date_from`, `date_to`, `min_price`, and `max_price`. Date and price bounds are inclusive. Dates include a UTC offset.
 - `POST /api/events` requires an admin and accepts `code`, `title`, `description`, `venue`, `category`, `starts_at`, `price`, and `total_capacity`. Returns 201 with the event and initialized inventory. Codes are unique, including after soft deletion.
-- `PUT /api/events/{id}` requires an admin and replaces the event's descriptive fields, start time, code, and price. Inventory changes use the seat endpoint.
+- `PUT /api/events/{id}` requires an admin and replaces the event's descriptive fields, start time, code, and price before it starts. Inventory changes use the seat endpoint.
 - `POST /api/events/{id}/add-seats` requires an admin and accepts a positive integer `quantity`. It increases total capacity and available seats together.
 - `DELETE /api/events/{id}` requires an admin and returns 204 on soft deletion. Confirmed bookings prevent deletion and produce 409.
 

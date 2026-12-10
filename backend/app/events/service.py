@@ -52,6 +52,7 @@ def update_event(session: Session, event_id: UUID, data: EventFields) -> Event:
     try:
         with session.begin():
             event = require_locked_event(session, event_id)
+            require_future(event.starts_at)
             require_future(data.starts_at)
             for field, value in data.model_dump().items():
                 setattr(event, field, value)
