@@ -22,6 +22,7 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["integration: requires a dedicated PostgreSQL 16 test database"]
 
 [tool.ruff]
 target-version = "py312"
