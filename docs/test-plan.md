@@ -1,12 +1,16 @@
 # Test plan
 
-## Phase 0
+From `backend`, run the complete suite against PostgreSQL 16 using the dedicated `vybe_test` database:
 
-- Pytest and HTTPX send `GET /health` to the FastAPI app and check HTTP 200 with JSON `{"status":"ok"}`.
-- Vitest, jsdom, and React Testing Library render the React app and look for an accessible heading named VYBE.
-- The [traceability record](traceability.md) records RED evidence. Review that evidence before implementing either behavior.
-- After GREEN, run Ruff lint and format checks, ESLint, Prettier, strict TypeScript checks, the Vite production build, and both smoke tests with coverage. Generate JUnit and coverage artifacts from those runs.
+```powershell
+uv run --locked pytest --junitxml=reports/pytest.xml --cov=app --cov-branch --cov-report=term-missing --cov-report=xml:reports/coverage.xml
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked alembic check
+```
 
-## Future database tests
+The fixtures verify the URL, the connected database identity, and PostgreSQL version before migrations or cleanup. They serialize suites against the same test database and clear the three application tables between tests. When `TEST_DATABASE_URL` is absent, PostgreSQL tests are skipped.
 
-Use PostgreSQL 16 and independent connections for concurrent transactions. Exercise inventory boundaries, rollback, and simultaneous booking or cancellation. Integration tests must never perform destructive operations against the development database. Before adding those tests, implement a fail-closed guard that validates the target connection uses `vybe_test`, and test the guard against missing configuration and a development database URL.
+The API suite covers liveness, readiness, the test database guard, authentication, authorization, event discovery, booking ownership, and input boundaries. Booking contention tests use two independent PostgreSQL sessions and observe both waiting for locks via `pg_stat_activity`. Rollback tests inject a failure after SQLAlchemy flushes the changes in the transaction and check committed state from a separate connection.
+
+The frontend smoke test verifies the accessible VYBE heading with `npm.cmd run test:coverage`. ESLint, Prettier, and the Vite production build cover the shell.

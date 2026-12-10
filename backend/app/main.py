@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.router import router as auth_router
+from app.bookings.router import router as bookings_router
 from app.database import application_engine
 from app.errors import Conflict, ResourceNotFound
 from app.events.router import router as events_router
@@ -12,6 +13,7 @@ from app.events.router import router as events_router
 app = FastAPI(title="VYBE")
 app.include_router(auth_router)
 app.include_router(events_router)
+app.include_router(bookings_router)
 
 
 @app.exception_handler(RequestValidationError)

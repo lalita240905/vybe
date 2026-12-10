@@ -17,3 +17,11 @@
 - `PUT /api/events/{id}` requires an admin and replaces the event's descriptive fields, start time, code, and price. Inventory changes use the seat endpoint.
 - `POST /api/events/{id}/add-seats` requires an admin and accepts a positive integer `quantity`. It increases total capacity and available seats together.
 - `DELETE /api/events/{id}` requires an admin and returns 204 on soft deletion. Confirmed bookings prevent deletion and produce 409.
+
+## Bookings
+
+These endpoints require a bearer token.
+
+- `POST /api/events/{id}/book` accepts `{"quantity": 2}` with a positive JSON integer. Returns 201 with the confirmed booking and the snapshotted `unit_price` and `total_price` as decimal strings. Past events or insufficient seats return 409.
+- `GET /api/bookings/me` lists the caller's confirmed and cancelled bookings, newest first. Supports `limit` and `offset`.
+- `POST /api/bookings/{id}/cancel` returns the updated booking. Another user's booking returns 404. Repeated cancellation and attempts after the event starts return 409.

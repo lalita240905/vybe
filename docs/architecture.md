@@ -1,13 +1,9 @@
 # Architecture
 
-## Phase 0 scaffold
+FastAPI is a feature-based modular monolith. The `auth`, `events`, and `bookings` packages contain HTTP routes, validation, service rules, persistence queries, and mapped models. Application and integration tests use separate PostgreSQL 16 databases. The React shell ships separately with Vite.
 
-FastAPI and React have independent entry points and locked dependencies. Compose defines local PostgreSQL 16 with separate development and test databases. Alembic is configured with zero application revisions. Live database verification is pending Docker engine access.
+PostgreSQL is the single source of truth. A service owns each transaction, and all repositories participating in it share one session. Authentication performs identity reads in a separate short-lived session. Event mutations and bookings take an event row lock. Cancellation resolves the owned booking's event ID, locks the event row, and then locks and rereads the booking. Each inventory change and its booking state change commit together.
 
-## Proposed application
+Alembic revision `0001` defines `users`, `events`, and `bookings` with UUID identifiers, timezone-aware timestamps, foreign keys, and inventory and price constraints.
 
-The backend is a feature-based modular monolith. Each feature introduces routers for HTTP, services for business rules, repositories for persistence, schemas for validation, and models for database structure as needed. Infrastructure modules house external integrations. React will centralize API access and keep server state separate from UI state.
-
-PostgreSQL is the single source of truth. A service owns each transaction, and all repositories in it share one session. Inventory changes will acquire PostgreSQL row locks in event-before-booking order and commit inventory and booking changes together. Keep transactions short and perform external calls outside them.
-
-Redis is deferred until core booking is implemented and tested. Kafka is outside current scope. See [ADR 0001](adr/0001-modular-monolith.md).
+Redis is deferred. Kafka is outside current scope. See [ADR 0001](adr/0001-modular-monolith.md).

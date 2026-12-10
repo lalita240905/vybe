@@ -8,6 +8,7 @@ from time import monotonic, sleep
 from uuid import UUID
 
 import pytest
+from conftest import ApiClient
 from httpx import Response
 from sqlalchemy import Engine, event, select, text
 from sqlalchemy.orm import Session
@@ -16,7 +17,6 @@ from app.auth.models import User
 from app.auth.tokens import issue_token
 from app.bookings.models import Booking
 from app.events.models import Event
-from conftest import ApiClient
 
 pytestmark = pytest.mark.integration
 
