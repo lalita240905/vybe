@@ -1,0 +1,40 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Python and Node
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+.vite/
+.vitest/
+*.tsbuildinfo
+
+# Generated output
+dist/
+build/
+reports/
+coverage/
+.coverage
+.coverage.*
+htmlcov/
+*.log
+
+# Editors and OS
+.idea/
+.vscode/
+.vs/
+*.swp
+.DS_Store
+Thumbs.db
