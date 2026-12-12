@@ -220,3 +220,49 @@ test("admin routes reject regular users and allow event creation for administrat
     ).toBe(true),
   );
 });
+
+test("landing announces loading, sanitizes an API error, and retries to an empty state", async () => {
+  let resolveResponse!: (response: Response) => void;
+  const response = new Promise<Response>((resolve) => {
+    resolveResponse = resolve;
+  });
+  request.mockImplementationOnce(() => response);
+  open("/");
+  expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  resolveResponse(
+    Response.json({ detail: "private server detail" }, { status: 503 }),
+  );
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "VYBE is temporarily unavailable.",
+  );
+  expect(screen.queryByText("private server detail")).toBeNull();
+  request.mockResolvedValueOnce(Response.json([]));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText(/no upcoming experiences yet/i)).toBeTruthy();
+});
+
+test("editing event details preserves the original start instant", async () => {
+  role = "admin";
+  request.mockImplementationOnce(async () =>
+    Response.json({ id: "user-1", email: "member@example.com", role }),
+  );
+  const startsAt = "2099-03-01T18:00:37.123456Z";
+  request.mockResolvedValueOnce(
+    Response.json([{ ...show, starts_at: startsAt }]),
+  );
+  open("/admin", true);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Edit City Jazz" }),
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("Description"), {
+    target: { value: "Updated description." },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Save event" }));
+  await waitFor(() => {
+    const update = request.mock.calls.find(
+      ([, options]) => options?.method === "PUT",
+    );
+    expect(JSON.parse(String(update?.[1]?.body)).starts_at).toBe(startsAt);
+  });
+});

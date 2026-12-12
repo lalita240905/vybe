@@ -11,6 +11,7 @@ import pytest
 from conftest import ApiClient
 from httpx import Response
 from sqlalchemy import Engine, event, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.models import User
@@ -159,6 +160,19 @@ def test_cancellation_rejected_after_event_starts(
     assert inventory(database, scene.event_id) == (3, 4, 1)
 
 
+@pytest.mark.parametrize("invalid_count", [-1, 5])
+def test_postgres_rejects_out_of_bounds_inventory(
+    scene: Scene, database: Engine, invalid_count: int
+) -> None:
+    with pytest.raises(IntegrityError) as error, database.begin() as connection:
+        connection.execute(
+            text("UPDATE events SET available_seats = :count WHERE id = :id"),
+            {"count": invalid_count, "id": scene.event_id},
+        )
+    assert error.value.orig.diag.constraint_name == "ck_events_inventory"
+    assert inventory(database, scene.event_id) == (4, 4, 0)
+
+
 class InjectedFailure(RuntimeError):
     pass
 
@@ -199,7 +213,7 @@ def test_booking_rolls_back_both_writes_after_flush(
 
 
 def run_contended_requests(
-    engine: Engine, event_id: UUID, action: Callable[[], Response]
+    engine: Engine, event_id: UUID, *actions: Callable[[], Response]
 ) -> tuple[list[int], int]:
     pids: Queue[int] = Queue()
 
@@ -217,7 +231,7 @@ def run_contended_requests(
             )
             event.listen(engine, "before_cursor_execute", record_backend)
             try:
-                requests = [workers.submit(action) for _ in range(2)]
+                requests = [workers.submit(action) for action in actions]
                 worker_pids: set[int] = set()
                 deadline = monotonic() + 5
                 with engine.connect().execution_options(
@@ -253,7 +267,7 @@ def test_concurrent_booking_serializes_inventory(
     client: ApiClient, scene: Scene, database: Engine
 ) -> None:
     statuses, observed = run_contended_requests(
-        database, scene.event_id, lambda: book(client, scene, quantity=3)
+        database, scene.event_id, *([lambda: book(client, scene, quantity=3)] * 2)
     )
     assert statuses == [201, 409]
     assert observed == 2
@@ -269,7 +283,7 @@ def test_concurrent_cancellation_restores_seats_exactly_once(
     statuses, observed = run_contended_requests(
         database,
         scene.event_id,
-        lambda: client.request("POST", path, headers=scene.owner),
+        *([lambda: client.request("POST", path, headers=scene.owner)] * 2),
     )
     assert statuses == [200, 409]
     assert observed == 2
@@ -306,3 +320,43 @@ def test_cancellation_rolls_back_inventory_and_status(
         event.remove(Session, "after_flush_postexec", fail_after_flush)
 
     assert inventory(database, scene.event_id) == (2, 4, 2)
+
+
+@pytest.mark.parametrize("operation", ["add-seats", "delete"])
+def test_booking_contends_with_admin_inventory_change(
+    client: ApiClient, scene: Scene, database: Engine, session: Session, operation: str
+) -> None:
+    with session.begin():
+        admin = User(email="admin@example.com", role="admin", password_hash="unused")
+        session.add(admin)
+        session.flush()
+        headers = {"Authorization": f"Bearer {issue_token(admin.id)}"}
+
+    path = f"/api/events/{scene.event_id}"
+
+    def change_inventory() -> Response:
+        if operation == "add-seats":
+            return client.request(
+                "POST", f"{path}/add-seats", headers=headers, json={"quantity": 2}
+            )
+        return client.request("DELETE", path, headers=headers)
+
+    statuses, observed = run_contended_requests(
+        database,
+        scene.event_id,
+        lambda: book(client, scene, quantity=3),
+        change_inventory,
+    )
+    assert observed == 2
+    available, capacity, confirmed = inventory(database, scene.event_id)
+    assert available + confirmed == capacity
+    if operation == "add-seats":
+        assert statuses == [200, 201]
+        assert (available, capacity, confirmed) == (3, 6, 3)
+    elif statuses == [201, 409]:
+        assert (available, capacity, confirmed) == (1, 4, 3)
+        assert client.request("GET", path).status_code == 200
+    else:
+        assert statuses == [204, 404]
+        assert (available, capacity, confirmed) == (4, 4, 0)
+        assert client.request("GET", path).status_code == 404
