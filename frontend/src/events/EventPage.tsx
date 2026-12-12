@@ -7,7 +7,7 @@ import {
   MapPin,
   Ticket,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError, bookingKey, eventKeys } from "../api/client";
 import type { Experience } from "../api/contracts";
@@ -54,6 +54,7 @@ function EventDetail({ event }: { event: Experience }) {
   const [quantity, setQuantity] = useState("1");
   const [review, setReview] = useState(false);
   const [reference, setReference] = useState("");
+  const submitted = useRef(false);
   const cache = useQueryClient();
   const session = useSession();
   const num = integer(quantity, event.available_seats);
@@ -132,6 +133,7 @@ function EventDetail({ event }: { event: Experience }) {
                 !hasStarted(event.starts_at)
               ) {
                 purchase.reset();
+                submitted.current = false;
                 setReview(true);
               }
             }}
@@ -199,8 +201,15 @@ function EventDetail({ event }: { event: Experience }) {
                 purchase.isPending || closed || num === null || purchase.isError
               }
               onClick={() => {
-                if (num !== null && !hasStarted(event.starts_at))
-                  purchase.mutate(num);
+                if (
+                  submitted.current ||
+                  num === null ||
+                  hasStarted(event.starts_at)
+                )
+                  return;
+                // The second click can arrive before the pending state renders.
+                submitted.current = true;
+                purchase.mutate(num);
               }}
             >
               {purchase.isPending ? "Booking…" : "Confirm booking"}

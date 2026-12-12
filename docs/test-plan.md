@@ -28,6 +28,8 @@ npm.cmd run test:e2e
 
 Playwright starts the production build preview on port 5179 and a dedicated FastAPI process on port 8011. The backend verifies the PostgreSQL version and database name, takes the same advisory lock as Pytest, runs migrations, and resets and seeds only `vybe_test`. Run the suites sequentially when targeting the same database. The browser suite uses a seeded administrator and event and creates its customer through the registration page. Browser requests go through the same-origin Vite proxy to FastAPI. Chromium covers desktop customer and admin workflows and a 375px landing-page accessibility scan with axe.
 
+The booking journey double-clicks the confirmation button and verifies that exactly one booking exists and inventory changes once. The browser checks for unexpected console errors across all journeys.
+
 Playwright writes `frontend/reports/playwright.xml`. To create the frontend unit test JUnit report alongside coverage, run:
 
 ```powershell
