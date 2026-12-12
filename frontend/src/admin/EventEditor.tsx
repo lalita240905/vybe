@@ -55,13 +55,18 @@ export function EventEditor({
         await api.seats(token, action.event.id, quantity);
         return;
       }
+      const start = read("start");
+      const originalStart = event?.starts_at;
       const data: EventFields = {
         code: read("code"),
         title: read("title"),
         description: read("description"),
         venue: read("venue"),
         category: read("category"),
-        starts_at: new Date(read("start")).toISOString(),
+        starts_at:
+          originalStart && start === localDateTime(originalStart)
+            ? originalStart
+            : new Date(start).toISOString(),
         price: read("price"),
       };
       if (action.kind === "edit") {

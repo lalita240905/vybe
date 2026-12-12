@@ -178,11 +178,8 @@ export function LandingPage() {
             </svg>
           </div>
         </section>
-        <div
-          className="marquee"
-          aria-label="Music, comedy, culture, sports, workshops and experiences"
-        >
-          <div className="marquee-track" aria-hidden="true">
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee-track">
             {[0, 1, 2, 3].map((i) => (
               <div className="marquee-set" key={i}>
                 {marquee.map((item) => (

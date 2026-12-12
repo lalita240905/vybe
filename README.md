@@ -1,6 +1,6 @@
 # VYBE
 
-VYBE is an event ticket booking system. The foundation includes a FastAPI liveness endpoint and a minimal React shell.
+VYBE is an event ticket booking system. The React frontend connects to FastAPI for event discovery, ticket bookings, and event administration.
 
 ## Windows setup
 
@@ -67,3 +67,5 @@ npm.cmd run dev
 Open `http://127.0.0.1:5173`. The Vite dev and preview servers forward `/api` to `http://127.0.0.1:8000`. Set `VYBE_API_TARGET` in the Vite process environment if the backend uses a different address. For deployment, route `/api/*` to FastAPI on the same origin and serve `index.html` for React routes. Set `VITE_CURRENCY_SYMBOL` before building to change the default `₹` display. The API uses decimal amounts in a single currency and does not encode a currency identifier.
 
 The app stores the bearer token in browser session storage for that tab and verifies identity and role through `/api/auth/me`. Sign-out clears the token and query cache. [Visual asset sources and licenses](docs/frontend-assets.md).
+
+The admin editor displays event start times in the browser’s local timezone. Saving other fields preserves the original start instant. The [test plan](docs/test-plan.md) covers the isolated browser suite and report commands.
