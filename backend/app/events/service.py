@@ -7,13 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.errors import Conflict, ResourceNotFound
 from app.events.models import Event
-from app.events.repository import has_confirmed_bookings, lock_event, upcoming_events
+from app.events.repository import find_events, has_confirmed_bookings, lock_event
 from app.events.schemas import MAX_SEATS, EventCreate, EventFields, EventSearch
 
 
 def list_upcoming(session: Session, criteria: EventSearch) -> list[Event]:
     with session.begin():
-        return upcoming_events(session, criteria, now=datetime.now(UTC))
+        return find_events(session, criteria, now=datetime.now(UTC))
 
 
 def require_future(starts_at: datetime) -> None:
@@ -80,3 +80,16 @@ def add_seats(session: Session, event_id: UUID, quantity: int) -> Event:
         event.total_capacity += quantity
         event.available_seats += quantity
     return event
+
+
+def event_details(session: Session, event_id: UUID) -> Event:
+    with session.begin():
+        event = session.get(Event, event_id)
+        if event is None or event.deleted_at is not None:
+            raise ResourceNotFound("Event not found")
+        return event
+
+
+def list_inventory(session: Session, criteria: EventSearch) -> list[Event]:
+    with session.begin():
+        return find_events(session, criteria, now=None)

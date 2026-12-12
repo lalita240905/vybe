@@ -2,13 +2,13 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from conftest import ApiClient
 from sqlalchemy.orm import Session
 
 from app.auth.models import User
 from app.auth.tokens import issue_token
 from app.bookings.models import Booking
 from app.events.models import Event
-from conftest import ApiClient
 
 pytestmark = pytest.mark.integration
 

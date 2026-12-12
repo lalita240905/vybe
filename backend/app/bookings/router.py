@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 
 from app.auth.dependencies import CurrentUser
 from app.bookings import service
-from app.bookings.schemas import BookingCreate, BookingResponse
+from app.bookings.schemas import BookingCreate, BookingHistory, BookingResponse
 from app.dependencies import DatabaseSession
 from app.events.schemas import Page
 
@@ -23,9 +23,16 @@ def book_event(
 @router.get("/bookings/me")
 def my_bookings(
     page: Annotated[Page, Query()], session: DatabaseSession, user: CurrentUser
-) -> list[BookingResponse]:
+) -> list[BookingHistory]:
     rows = service.list_bookings(session, user.id, limit=page.limit, offset=page.offset)
-    return [BookingResponse.model_validate(booking) for booking in rows]
+    return [
+        BookingHistory(
+            **BookingResponse.model_validate(booking).model_dump(),
+            event_title=title,
+            event_starts_at=starts_at,
+        )
+        for booking, title, starts_at in rows
+    ]
 
 
 @router.post("/bookings/{booking_id}/cancel")

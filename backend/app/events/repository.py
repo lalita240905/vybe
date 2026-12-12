@@ -30,10 +30,12 @@ def has_confirmed_bookings(session: Session, event_id: UUID) -> bool:
     )
 
 
-def upcoming_events(
-    session: Session, criteria: EventSearch, *, now: datetime
+def find_events(
+    session: Session, criteria: EventSearch, *, now: datetime | None
 ) -> list[Event]:
-    query = select(Event).where(Event.deleted_at.is_(None), Event.starts_at > now)
+    query = select(Event).where(Event.deleted_at.is_(None))
+    if now is not None:
+        query = query.where(Event.starts_at > now)
     if criteria.q is not None:
         query = query.where(
             or_(

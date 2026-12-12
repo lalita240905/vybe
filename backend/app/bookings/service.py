@@ -34,7 +34,7 @@ def book_event(
 
 def list_bookings(
     session: Session, user_id: UUID, *, limit: int, offset: int
-) -> list[Booking]:
+) -> list[tuple[Booking, str, datetime]]:
     with session.begin():
         return find_user_bookings(session, user_id, limit=limit, offset=offset)
 

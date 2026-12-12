@@ -33,3 +33,8 @@ class BookingResponse(BaseModel):
     @property
     def status(self) -> Literal["confirmed", "cancelled"]:
         return "cancelled" if self.cancelled_at is not None else "confirmed"
+
+
+class BookingHistory(BookingResponse):
+    event_title: str
+    event_starts_at: datetime

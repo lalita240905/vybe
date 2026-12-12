@@ -25,3 +25,9 @@ These endpoints require a bearer token.
 - `POST /api/events/{id}/book` accepts `{"quantity": 2}` with a positive JSON integer. Returns 201 with the confirmed booking and the snapshotted `unit_price` and `total_price` as decimal strings. Past events or insufficient seats return 409.
 - `GET /api/bookings/me` lists the caller's confirmed and cancelled bookings, newest first. Supports `limit` and `offset`.
 - `POST /api/bookings/{id}/cancel` returns the updated booking. Another user's booking returns 404. Repeated cancellation and attempts after the event starts return 409.
+
+## Frontend read endpoints
+
+- `GET /api/events/{id}` returns event details for a non-deleted event, including past events. It returns 404 for deleted or unknown events.
+- `GET /api/events/admin` requires an administrator and supports the discovery filters and pagination. It includes past, non-deleted events for inventory management.
+- `GET /api/bookings/me` also returns `event_title` and `event_starts_at` for each owned booking. These fields remain available for cancelled bookings after the associated event is soft-deleted.

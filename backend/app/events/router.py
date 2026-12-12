@@ -46,6 +46,23 @@ def search_events(
     ]
 
 
+@router.get("/admin")
+def admin_inventory(
+    criteria: Annotated[EventSearch, Query()],
+    session: DatabaseSession,
+    _admin: AdminUser,
+) -> list[EventResponse]:
+    return [
+        EventResponse.model_validate(event)
+        for event in service.list_inventory(session, criteria)
+    ]
+
+
+@router.get("/{event_id}")
+def event_details(event_id: UUID, session: DatabaseSession) -> EventResponse:
+    return EventResponse.model_validate(service.event_details(session, event_id))
+
+
 @router.put("/{event_id}")
 def update_event(
     event_id: UUID, data: EventFields, session: DatabaseSession, _admin: AdminUser
