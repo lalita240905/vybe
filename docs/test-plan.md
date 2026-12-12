@@ -13,4 +13,4 @@ The fixtures verify the URL, the connected database identity, and PostgreSQL ver
 
 The API suite covers liveness, readiness, the test database guard, authentication, authorization, event discovery, booking ownership, and input boundaries. Booking contention tests use two independent PostgreSQL sessions and observe both waiting for locks via `pg_stat_activity`. Rollback tests inject a failure after SQLAlchemy flushes the changes in the transaction and check committed state from a separate connection.
 
-The frontend smoke test verifies the accessible VYBE heading with `npm.cmd run test:coverage`. ESLint, Prettier, and the Vite production build cover the shell.
+From `frontend`, run `npm.cmd run test:coverage`, `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, and `npm.cmd run build`. The React tests cover navigation, login, registration, event filtering, booking, cancellation, and the protected admin form. The browser run also exercised FastAPI and PostgreSQL through the same-origin Vite proxy.

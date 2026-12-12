@@ -53,3 +53,17 @@ uv run --locked uvicorn app.main:app --reload
 ```
 
 The admin command prompts for a hidden password and creates a new account. API docs are available at `http://127.0.0.1:8000/docs`.
+
+## Run the frontend
+
+With PostgreSQL migrated and Uvicorn listening on port 8000, open a second PowerShell terminal and run:
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open `http://127.0.0.1:5173`. The Vite dev and preview servers forward `/api` to `http://127.0.0.1:8000`. Set `VYBE_API_TARGET` in the Vite process environment if the backend uses a different address. For deployment, route `/api/*` to FastAPI on the same origin and serve `index.html` for React routes. Set `VITE_CURRENCY_SYMBOL` before building to change the default `₹` display. The API uses decimal amounts in a single currency and does not encode a currency identifier.
+
+The app stores the bearer token in browser session storage for that tab and verifies identity and role through `/api/auth/me`. Sign-out clears the token and query cache. [Visual asset sources and licenses](docs/frontend-assets.md).

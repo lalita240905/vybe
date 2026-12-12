@@ -55,3 +55,11 @@ PostgreSQL 16.16 was healthy in Docker Compose. The `vybe_dev` and `vybe_test` d
 The final full backend run passed **40 tests**. Coverage XML recorded **96.28% line coverage** and **82.81% branch coverage**. JUnit and coverage XML are generated under `backend/reports/`. Ruff lint and format checks passed.
 
 Both concurrent booking requests were observed waiting in PostgreSQL. The results were 201 and 409, leaving one seat available and three confirmed on a four-seat event. Both concurrent cancellation requests were also observed waiting. They returned 200 and 409, leaving all four seats available and zero confirmed. Injected failures after both SQL writes proved that booking and cancellation each roll back inventory and booking state together.
+
+## Frontend verification
+
+The frontend RED run produced seven failures on missing routes and interactions. The backend RED run produced two failures on missing event details and booking history data. The final frontend run passed seven tests with 78.06% line coverage and 67.15% branch coverage. The backend passed 42 tests against PostgreSQL 16.16.
+
+A local Chrome run used React, FastAPI, and an isolated `vybe_preview` PostgreSQL database. It verified mobile navigation, registration and login, combined discovery filters, a direct event refresh, booking, cancellation and restored seats, logout, the admin role guard, and admin create, edit, add-seats and delete. Test accounts and sample events were provisioned for that database. Screenshots were written to ignored `frontend/reports/screenshots/`.
+
+Chrome verified no page overflow and keyboard skip-link focus at widths of 320, 390, 768, and 1440 pixels. The backend coverage report recorded 96.42% lines and 83.82% branches.

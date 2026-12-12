@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -35,6 +36,16 @@ const booking = {
 };
 
 let role = "user";
+
+// jsdom does not implement the native dialog methods used by real browsers.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
+}
 
 const request = vi.fn(
   async (input: RequestInfo | URL, options?: RequestInit) => {
@@ -94,7 +105,7 @@ test("a signed-out visitor is redirected and can sign in to discover events", as
   fireEvent.change(screen.getByLabelText("Password", { selector: "input" }), {
     target: { value: "test-only password" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Log in", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
   expect(
     await screen.findByRole("heading", { name: "City Jazz" }),
   ).toBeTruthy();
@@ -184,9 +195,9 @@ test("admin routes reject regular users and allow event creation for administrat
   role = "admin";
   open("/admin", true);
   fireEvent.click(await screen.findByRole("button", { name: "Create event" }));
-  expect(
+  const dialog = within(
     await screen.findByRole("dialog", { name: "Create event" }),
-  ).toBeTruthy();
+  );
   const fields = {
     "Event code": "LATE",
     "Event name": "Late Show",
@@ -198,8 +209,8 @@ test("admin routes reject regular users and allow event creation for administrat
     "Total capacity": "8",
   };
   for (const [label, value] of Object.entries(fields))
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  fireEvent.click(screen.getByRole("button", { name: "Save event" }));
+    fireEvent.change(dialog.getByLabelText(label), { target: { value } });
+  fireEvent.click(dialog.getByRole("button", { name: "Save event" }));
   await waitFor(() =>
     expect(
       request.mock.calls.some(
