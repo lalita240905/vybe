@@ -9,11 +9,26 @@ async function credentials(page: Page, email: string, value = password) {
   await page.getByLabel("Password", { exact: true }).fill(value);
 }
 
+function browserErrors(page: Page, expectRejectedLogin = false) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    if (
+      expectRejectedLogin &&
+      message.location().url.endsWith("/api/auth/login") &&
+      message.text().includes("401")
+    )
+      return;
+    errors.push(message.text());
+  });
+  return errors;
+}
+
 test("customer registers, filters events, books, and cancels", async ({
   page,
 }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  const errors = browserErrors(page, true);
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: /Less scrolling/ }),
@@ -41,10 +56,11 @@ test("customer registers, filters events, books, and cancels", async ({
   await page.getByLabel("Ticket quantity").fill("2");
   await page.getByRole("button", { name: "Review booking" }).click();
   await expect(page.getByRole("dialog")).toContainText("24.70");
-  await page.getByRole("button", { name: "Confirm booking" }).click();
+  await page.getByRole("button", { name: "Confirm booking" }).dblclick();
   await expect(page.getByText("Booking confirmed.")).toBeVisible();
   await expect(page.getByText("2 seats left")).toBeVisible();
   await page.getByRole("link", { name: "View my bookings" }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
   await page.getByRole("button", { name: "Cancel booking" }).click();
   await page.getByRole("button", { name: "Confirm cancellation" }).click();
   await expect(page.getByText("Seats released")).toBeVisible();
@@ -58,6 +74,7 @@ test("customer registers, filters events, books, and cancels", async ({
 test("administrator edits without shifting the start time and manages inventory", async ({
   page,
 }) => {
+  const errors = browserErrors(page);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login$/);
   await credentials(page, "browser-admin@example.com");
@@ -106,12 +123,14 @@ test("administrator edits without shifting the start time and manages inventory"
   await expect(
     page.getByRole("row", { name: /Browser Admin Event/ }),
   ).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test("mobile landing has working navigation, images, and accessible controls", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  const errors = browserErrors(page);
   const badResponses: string[] = [];
   page.on("response", (response) => {
     if (response.status() >= 400) badResponses.push(response.url());
@@ -144,4 +163,5 @@ test("mobile landing has working navigation, images, and accessible controls", a
     .analyze();
   expect(accessibility.violations).toEqual([]);
   expect(badResponses).toEqual([]);
+  expect(errors).toEqual([]);
 });
